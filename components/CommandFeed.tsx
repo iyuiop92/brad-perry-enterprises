@@ -662,7 +662,7 @@ export default function CommandFeed({
       }}
     >
       <div className="dashboard-command-primary" style={{ minWidth: 0, overflow: 'auto', paddingRight: 2 }}>
-        <div className="dashboard-command-primary-inner" style={{ display: 'grid', gap: 16, minWidth: 720 }}>
+        <div className="dashboard-command-primary-inner" style={{ display: 'grid', gap: 16, minWidth: 720, paddingBottom: 140 }}>
           <div className="dashboard-command-topbar" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 12, alignItems: 'center' }}>
             <div className="dashboard-command-datebar" style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: commandTheme.color, boxShadow: `0 0 16px ${commandTheme.color}`, flexShrink: 0 }} />
