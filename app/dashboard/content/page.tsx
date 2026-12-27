@@ -106,7 +106,7 @@ function fromLocalInput(local: string): string | null {
 export default function ContentBoardPage() {
   const [items, setItems] = useState<ContentItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [view, setView] = useState<'pipeline' | 'calendar' | 'requests'>('pipeline')
+  const [view, setView] = useState<'pipeline' | 'calendar' | 'requests' | 'research'>('pipeline')
   const [editing, setEditing] = useState<Partial<ContentItem> | null>(null)
   const [saving, setSaving] = useState(false)
   const [month, setMonth] = useState(() => {
@@ -200,7 +200,7 @@ export default function ContentBoardPage() {
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <div style={{ display: 'flex', background: 'rgba(13,13,26,0.6)', borderRadius: 8, padding: 3, border: '1px solid rgba(0,180,255,0.1)' }}>
-            {(['pipeline', 'calendar', 'requests'] as const).map((v) => (
+            {(['pipeline', 'calendar', 'requests', 'research'] as const).map((v) => (
               <button key={v} onClick={() => setView(v)}
                 style={{
                   padding: '6px 14px', borderRadius: 6, border: 'none', cursor: 'pointer',
@@ -225,8 +225,10 @@ export default function ContentBoardPage() {
         <PipelineView byStatus={byStatus} onOpen={setEditing} onSetStatus={setStatus} />
       ) : view === 'calendar' ? (
         <CalendarView items={items} month={month} setMonth={setMonth} onOpen={setEditing} />
-      ) : (
+      ) : view === 'requests' ? (
         <RequestsView items={items} onOpen={setEditing} />
+      ) : (
+        <ResearchView onPromoted={fetchItems} />
       )}
 
       {editing && (
@@ -452,6 +454,152 @@ function RequestsView({ items, onOpen }: { items: ContentItem[]; onOpen: (i: Con
           </div>
         </div>
       ))}
+    </div>
+  )
+}
+
+type ResearchVideo = {
+  id: string
+  category: string
+  rank_in_category: number
+  title: string
+  channel: string
+  views: number
+  uploaded_at: string | null
+  length_label: string | null
+  is_short: boolean
+  video_url: string
+  promoted_content_id: string | null
+}
+
+function formatViews(n: number) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`
+  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K`
+  return String(n)
+}
+
+function ResearchView({ onPromoted }: { onPromoted: () => void }) {
+  const [videos, setVideos] = useState<ResearchVideo[]>([])
+  const [loading, setLoading] = useState(true)
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const [promoting, setPromoting] = useState<string | null>(null)
+
+  useEffect(() => {
+    void (async () => {
+      const res = await fetch('/api/research/blinders')
+      if (res.ok) setVideos(await res.json())
+      setLoading(false)
+    })()
+  }, [])
+
+  const categories = useMemo(() => {
+    const map: Record<string, ResearchVideo[]> = {}
+    for (const v of videos) (map[v.category] ??= []).push(v)
+    return Object.entries(map)
+      .map(([category, list]) => ({
+        category,
+        list,
+        combinedViews: list.reduce((sum, v) => sum + v.views, 0),
+      }))
+      .sort((a, b) => b.combinedViews - a.combinedViews)
+  }, [videos])
+
+  const toggle = (c: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev)
+      next.has(c) ? next.delete(c) : next.add(c)
+      return next
+    })
+
+  const promote = async (v: ResearchVideo) => {
+    setPromoting(v.id)
+    const res = await fetch('/api/content', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: v.title,
+        content_type: 'video',
+        status: 'idea',
+        brand: 'aether',
+        caption: `${v.title}\nMore breakdowns at aetherhockey.com`,
+        notes: `Target: "${v.title}" (${v.channel}, ${v.views.toLocaleString()} views, ${v.video_url}).\nCategory: ${v.category}.\nWorkflow: record VO (=transcript), CapCut blur-fill 9:16 + captions, post via Blotato, paste VO into /admin/mistakes/new.`,
+      }),
+    })
+    if (res.ok) {
+      const created = await res.json()
+      await fetch('/api/research/blinders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: v.id, promoted_content_id: created.id }),
+      })
+      setVideos((prev) => prev.map((p) => (p.id === v.id ? { ...p, promoted_content_id: created.id } : p)))
+      onPromoted()
+    } else {
+      alert('Could not add to Content Command.')
+    }
+    setPromoting(null)
+  }
+
+  if (loading) return <div style={{ color: '#64748b', fontSize: 13, padding: 24 }}>Loading research…</div>
+
+  if (categories.length === 0) {
+    return (
+      <div style={{ border: '1px dashed rgba(0,180,255,0.15)', borderRadius: 10, padding: 28, textAlign: 'center', color: '#64748b', fontSize: 13, lineHeight: 1.6 }}>
+        No Blinders research loaded yet.
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <p style={{ fontSize: 12, color: '#64748b', margin: '0 0 14px' }}>
+        {videos.length} target videos across {categories.length} categories. Click a category, pick a video, add it straight to the pipeline.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {categories.map(({ category, list, combinedViews }) => {
+          const isOpen = open.has(category)
+          return (
+            <div key={category} style={{ background: 'rgba(13,13,26,0.6)', border: '1px solid rgba(0,180,255,0.1)', borderRadius: 10, overflow: 'hidden' }}>
+              <button onClick={() => toggle(category)}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
+                <span style={{ fontSize: 13, fontWeight: 800, color: '#e2e8f0', fontFamily: 'var(--font-outfit)', textTransform: 'capitalize' }}>
+                  {category.toLowerCase()}
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>{list.length} videos · {formatViews(combinedViews)} views</span>
+                  <span style={{ color: ACCENT, fontSize: 12 }}>{isOpen ? '▲' : '▼'}</span>
+                </span>
+              </button>
+              {isOpen && (
+                <div style={{ borderTop: '1px solid rgba(0,180,255,0.1)', padding: '6px 10px 10px' }}>
+                  {list.map((v) => (
+                    <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                      <span style={{ fontSize: 11, fontWeight: 800, color: '#475569', width: 20, flexShrink: 0 }}>#{v.rank_in_category}</span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <a href={v.video_url} target="_blank" rel="noreferrer"
+                          style={{ fontSize: 13, fontWeight: 700, color: '#e2e8f0', textDecoration: 'none', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {v.title}
+                        </a>
+                        <span style={{ fontSize: 11, color: '#64748b' }}>
+                          {v.channel} · {formatViews(v.views)} views{v.is_short ? ' · Short' : ''}{v.uploaded_at ? ` · ${v.uploaded_at.slice(0, 4)}` : ''}
+                        </span>
+                      </div>
+                      {v.promoted_content_id ? (
+                        <span style={{ fontSize: 10, fontWeight: 800, color: '#22c55e', background: '#22c55e22', padding: '4px 9px', borderRadius: 6, flexShrink: 0 }}>Added</span>
+                      ) : (
+                        <button onClick={() => void promote(v)} disabled={promoting === v.id}
+                          style={{ fontSize: 11, fontWeight: 800, color: '#000', background: ACCENT, border: 'none', borderRadius: 6, padding: '5px 10px', cursor: 'pointer', flexShrink: 0, opacity: promoting === v.id ? 0.5 : 1 }}>
+                          {promoting === v.id ? 'Adding…' : '+ Add'}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
