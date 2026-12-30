@@ -393,12 +393,13 @@ export default function DashboardVoiceDock() {
       disabled={false}
       aria-label={phase === 'speaking' ? 'Interrupt' : phase === 'listening' ? 'Stop listening' : phase === 'thinking' ? 'Cancel' : 'Talk to Wendy'}
       style={{
-        ...headerButtonStyle(phase === 'listening' ? '#f87171' : (phase === 'speaking' || phase === 'thinking') ? '#facc15' : '#00b4ff'),
+        ...headerButtonStyle(phase === 'listening' ? '#04040a' : (phase === 'speaking' || phase === 'thinking') ? '#04040a' : '#04040a'),
         display: 'flex', alignItems: 'center', gap: 4,
-        padding: '0 8px',
-        border: `1px solid ${phase === 'listening' ? 'rgba(248,113,113,0.35)' : 'rgba(0,180,255,0.25)'}`,
+        padding: '0 10px',
+        border: 'none',
         borderRadius: 8,
-        background: phase === 'listening' ? 'rgba(248,113,113,0.08)' : 'rgba(0,180,255,0.06)',
+        background: phase === 'listening' ? '#f87171' : (phase === 'speaking' || phase === 'thinking') ? '#facc15' : '#00b4ff',
+        boxShadow: phase === 'listening' ? '0 2px 16px rgba(248,113,113,0.55)' : (phase === 'speaking' || phase === 'thinking') ? '0 2px 16px rgba(250,204,21,0.55)' : '0 2px 16px rgba(0,180,255,0.55)',
         height: 28,
       }}
     >
@@ -443,40 +444,6 @@ export default function DashboardVoiceDock() {
         </div>
       </details>
     </div>
-    {/* Big mic FAB — center-bottom, visible the moment you land, one tap to talk */}
-    {!open && (
-      <button
-        onClick={talk}
-        aria-label="Talk to Wendy"
-        style={{
-          position: 'fixed',
-          bottom: 'calc(32px + env(safe-area-inset-bottom))',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 115,
-          width: 72,
-          height: 72,
-          borderRadius: '50%',
-          background: '#00b4ff',
-          border: 'none',
-          boxShadow: '0 4px 32px rgba(0,180,255,0.55)',
-          cursor: 'pointer',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 2,
-        }}
-      >
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#04040a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z" />
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-          <line x1="12" y1="19" x2="12" y2="23" />
-          <line x1="8" y1="23" x2="16" y2="23" />
-        </svg>
-        <span style={{ fontSize: 8, fontWeight: 800, color: '#04040a', letterSpacing: '0.1em', textTransform: 'uppercase', lineHeight: 1 }}>Talk</span>
-      </button>
-    )}
     {open && <>
       <aside className="dashboard-voice-panel" style={{ position: 'fixed', left: 12, right: 12, bottom: 'calc(18px + env(safe-area-inset-bottom))', zIndex: 116, width: 'auto', maxWidth: 540, marginLeft: 'auto', boxSizing: 'border-box', overflowY: 'auto', background: '#0a0a12', border: '1px solid rgba(0,180,255,0.35)', borderRadius: 10, padding: 14, boxShadow: '0 22px 70px rgba(0,0,0,0.56)', display: 'grid', gap: 12 }}>
       <div className="dashboard-voice-panel-heading" style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><div><strong style={{ color: '#f8fafc', fontSize: 14 }}>Command Room</strong><p style={{ color: '#64748b', fontSize: 11, marginTop: 3 }}>Say “Wendy,” “Ellie,” or “Team.” Every request goes to the real agent.</p></div><button aria-label="Close Command Room" onClick={() => setOpen(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 18, lineHeight: 1 }}>×</button></div>
