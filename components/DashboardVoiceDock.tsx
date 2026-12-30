@@ -395,7 +395,7 @@ export default function DashboardVoiceDock() {
       style={{
         ...headerButtonStyle(phase === 'listening' ? '#04040a' : (phase === 'speaking' || phase === 'thinking') ? '#04040a' : '#04040a'),
         display: 'flex', alignItems: 'center', gap: 4,
-        padding: '0 10px',
+        padding: '0 6px',
         border: 'none',
         borderRadius: 8,
         background: phase === 'listening' ? '#f87171' : (phase === 'speaking' || phase === 'thinking') ? '#facc15' : '#00b4ff',
