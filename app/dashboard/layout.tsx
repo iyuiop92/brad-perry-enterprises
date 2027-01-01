@@ -8,12 +8,15 @@ import WendyRail from '@/components/WendyRail'
 // included, so a conversation mounted in the layout would have been rebuilt on
 // every click and the persistence this file is built around would not have
 // existed. next/link keeps navigation client-side and the layout mounted.
+const REEL_STUDIO_URL = 'https://aether-reel-studio.bph9000.chatgpt.site'
+
 const NAV = [
   { label: 'Board', href: '/dashboard#board' },
   { label: 'Idea', href: '/dashboard#idea-capture' },
   { label: 'Health', href: '/dashboard/health' },
   { label: 'Analytics', href: '/dashboard/analytics' },
   { label: 'Content', href: '/dashboard/content' },
+  { label: 'Reel Studio', href: REEL_STUDIO_URL },
   { label: 'Reddit', href: '/dashboard/reddit' },
   { label: 'Aether', href: '/dashboard/aether' },
   { label: 'Vault', href: '/dashboard/vault' },
@@ -55,7 +58,9 @@ export default async function DashboardLayout({
         borderBottom: '1px solid rgba(255,255,255,0.05)',
         zIndex: 100,
       }}>
-        {NAV.map(item => (
+        {NAV.map(item => item.href === REEL_STUDIO_URL ? (
+          <a key={item.href} className="dashboard-nav-link" href={item.href} style={navLinkStyle} target="_blank" rel="noopener noreferrer">{item.label}</a>
+        ) : (
           <Link key={item.href} className="dashboard-nav-link" href={item.href} style={navLinkStyle}>
             {item.label}
           </Link>
@@ -63,7 +68,9 @@ export default async function DashboardLayout({
         <details className="dashboard-mobile-menu">
           <summary>Menu</summary>
           <div className="dashboard-mobile-menu-panel">
-            {NAV.map(item => (
+            {NAV.map(item => item.href === REEL_STUDIO_URL ? (
+              <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>
+            ) : (
               <Link key={item.href} href={item.href}>{item.label}</Link>
             ))}
           </div>
